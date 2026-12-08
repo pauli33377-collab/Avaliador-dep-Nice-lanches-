@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d6a4e">
+<meta name="description" content="Dê notas de 1 a 5 estrelas aos seus lanches, com comentários, busca, filtros e média geral.">
+<title>Avaliador de Lanches</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+html, body { margin: 0; }
+:root {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+</style>
+<style>
+/* Layout: one centered column. Header, a three-figure summary, the rating form, then the list. */
+:root {
+  --bg: #f3f6f1;
+  --surface: #ffffff;
+  --ink: #14251c;
+  --muted: #5a6b60;
+  --line: #d6e0d7;
+  --chip: #e4ece5;
+  --star: #c27a00;
+  --star-off: #b9c5bc;
+  --brand: #1d6a4e;
+  --brand-ink: #ffffff;
+  --danger: #b3261e;
+  --focus: #1d6a4e;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1812;
+    --surface: #16261d;
+    --ink: #e6f1ea;
+    --muted: #9db2a4;
+    --line: #2a4035;
+    --chip: #213529;
+    --star: #ffc53d;
+    --star-off: #3b5a4a;
+    --brand: #5fc79c;
+    --brand-ink: #062016;
+    --danger: #ff8d85;
+    --focus: #5fc79c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1812;
+  --surface: #16261d;
+  --ink: #e6f1ea;
+  --muted: #9db2a4;
+  --line: #2a4035;
+  --chip: #213529;
+  --star: #ffc53d;
+  --star-off: #3b5a4a;
+  --brand: #5fc79c;
+  --brand-ink: #062016;
+  --danger: #ff8d85;
+  --focus: #5fc79c;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding-block: 24px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+h1, h2, h3, .display {
+  font-family: "Bricolage Grotesque", Inter, system-ui, sans-serif;
+}
+h1 {
+  font-size: clamp(2rem, 7vw, 2.6rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  margin: 0;
+  text-wrap: balance;
+}
+.lede {
+  margin: 10px 0 0;
+  color: var(--muted);
+  max-width: 40ch;
+}
+
+/* Summary */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 22px;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 12px 11px;
+  min-width: 0;
+}
+.stat-k {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.stat-v {
+  display: block;
+  margin-top: 2px;
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-v.nome {
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Panels */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  margin-top: 14px;
+}
+.panel h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+
+/* Form */
+form {
+  display: grid;
+  gap: 14px;
+}
+.grid2 {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 460px) {
+  .grid2 { grid-template-columns: minmax(0, 1fr) 170px; }
+}
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field > span,
+legend {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+input[type="text"],
+input[type="search"],
+select,
+textarea {
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  width: 100%;
+  min-width: 0;
+}
+textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+.star-opt:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.stars {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.star-opt {
+  position: relative;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 0 2px;
+}
+.star-opt input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+.star-opt .g {
+  display: block;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--star-off);
+}
+.star-opt.on .g {
+  color: var(--star);
+}
+.nota-txt {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-height: 1.4em;
+}
+
+.erro {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 0.85rem;
+  color: var(--danger);
+}
+
+/* Buttons */
+.btn {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--brand);
+  color: var(--brand-ink);
+  cursor: pointer;
+}
+.btn:hover { filter: brightness(1.06); }
+.btn.sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.btn.ghost.danger {
+  color: var(--danger);
+}
+.btn.danger-solid {
+  background: var(--danger);
+  color: var(--surface);
+}
+.form-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Toolbar */
+.toolbar {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+.search-row {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 460px) {
+  .search-row { grid-template-columns: minmax(0, 1fr) 190px; }
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chip {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--chip);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 6px 12px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* List */
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.item.novo {
+  border-color: var(--star);
+  box-shadow: 0 0 0 1px var(--star) inset;
+}
+.item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.item-main {
+  min-width: 0;
+}
+.item h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.score {
+  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.score small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.stars-show {
+  margin-top: 8px;
+  font-size: 1.05rem;
+  letter-spacing: 2px;
+}
+.s-on { color: var(--star); }
+.s-off { color: var(--star-off); }
+.comment {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+.item-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.empty {
+  margin: 12px 0 0;
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Avaliador de Lanches</h1>
+    <p class="lede">Dê uma nota aos seus lanches e descubra quais valem repetir.</p>
+  </header>
+
+  <section class="stats" aria-label="Resumo">
+    <div class="stat"><span class="stat-k">Avaliações</span><span class="stat-v" id="sTotal">0</span></div>
+    <div class="stat"><span class="stat-k">Média geral</span><span class="stat-v" id="sMedia">—</span></div>
+    <div class="stat"><span class="stat-k">Melhor nota</span><span class="stat-v nome" id="sTop">—</span></div>
+  </section>
+
+  <section class="panel" aria-labelledby="formTitulo">
+    <h2 id="formTitulo">Nova avaliação</h2>
+    <form id="form" novalidate>
+      <div class="grid2">
+        <label class="field">
+          <span>Nome do lanche</span>
+          <input type="text" id="nome" maxlength="60" autocomplete="off" placeholder="Ex.: Coxinha de frango">
+        </label>
+        <label class="field">
+          <span>Tipo</span>
+          <select id="categoria">
+            <option value="salgado">Salgado</option>
+            <option value="doce">Doce</option>
+            <option value="bebida">Bebida</option>
+            <option value="outro">Outro</option>
+          </select>
+        </label>
+      </div>
+
+      <fieldset>
+        <legend>Nota</legend>
+        <div class="stars">
+          <label class="star-opt" title="1 estrela · Ruim"><input type="radio" name="nota" value="1"><span class="g" aria-hidden="true">★</span><span class="sr">1 estrela</span></label>
+          <label class="star-opt" title="2 estrelas · Fraco"><input type="radio" name="nota" value="2"><span class="g" aria-hidden="true">★</span><span class="sr">2 estrelas</span></label>
+          <label class="star-opt" title="3 estrelas · Bom"><input type="radio" name="nota" value="3"><span class="g" aria-hidden="true">★</span><span class="sr">3 estrelas</span></label>
+          <label class="star-opt" title="4 estrelas · Muito bom"><input type="radio" name="nota" value="4"><span class="g" aria-hidden="true">★</span><span class="sr">4 estrelas</span></label>
+          <label class="star-opt" title="5 estrelas · Perfeito"><input type="radio" name="nota" value="5"><span class="g" aria-hidden="true">★</span><span class="sr">5 estrelas</span></label>
+        </div>
+        <p class="nota-txt" id="notaTxt" aria-live="polite">Toque numa estrela para dar a nota.</p>
+      </fieldset>
+
+      <label class="field">
+        <span>Comentário (opcional)</span>
+        <textarea id="comentario" maxlength="200" rows="2" placeholder="Textura, sabor, preço..."></textarea>
+      </label>
+
+      <p class="erro" id="erro" role="alert"></p>
+
+      <div class="form-actions">
+        <button type="button" class="btn ghost sm" id="cancelar" hidden>Cancelar edição</button>
+        <button type="submit" class="btn" id="salvar">Salvar avaliação</button>
+      </div>
+    </form>
+  </section>
+
+  <section aria-label="Lanches avaliados">
+    <div class="toolbar">
+      <div class="search-row">
+        <input type="search" id="busca" placeholder="Buscar lanche ou comentário" aria-label="Buscar">
+        <select id="ordem" aria-label="Ordenar">
+          <option value="melhor">Melhores primeiro</option>
+          <option value="recente">Mais recentes</option>
+          <option value="pior">Piores primeiro</option>
+        </select>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filtrar por tipo">
+        <button type="button" class="chip" data-cat="todos" aria-pressed="true">Todos</button>
+        <button type="button" class="chip" data-cat="salgado" aria-pressed="false">Salgados</button>
+        <button type="button" class="chip" data-cat="doce" aria-pressed="false">Doces</button>
+        <button type="button" class="chip" data-cat="bebida" aria-pressed="false">Bebidas</button>
+        <button type="button" class="chip" data-cat="outro" aria-pressed="false">Outros</button>
+      </div>
+    </div>
+    <ul class="list" id="lista"></ul>
+    <p class="empty" id="vazio" hidden></p>
+  </section>
+</div>
+<script>
+(function () {
+  var KEY = 'avaliador-lanches:v1';
+  var CATS = { salgado: 'Salgado', doce: 'Doce', bebida: 'Bebida', outro: 'Outro' };
+  var FRASES = ['', 'Ruim', 'Fraco', 'Bom', 'Muito bom', 'Perfeito'];
+
+  // Exemplos iniciais, marcados como tal. Podem ser excluídos a qualquer momento.
+  var EXEMPLOS = [
+    { id: 'ex1', nome: 'Coxinha de frango', categoria: 'salgado', nota: 4, comentario: 'Massa crocante e recheio bem temperado.', criado: '2026-12-02T18:40:00', exemplo: true },
+    { id: 'ex2', nome: 'Brigadeiro', categoria: 'doce', nota: 5, comentario: 'Cremoso por dentro, no ponto certo.', criado: '2026-12-03T16:10:00', exemplo: true },
+    { id: 'ex3', nome: 'Pão de queijo', categoria: 'salgado', nota: 4, comentario: 'Quentinho, mas podia ter mais queijo.', criado: '2026-12-05T09:25:00', exemplo: true },
+    { id: 'ex4', nome: 'Guaraná gelado', categoria: 'bebida', nota: 3, comentario: 'Gelado demais e sem gás.', criado: '2026-12-06T21:05:00', exemplo: true }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var items = [], editId = null, confirmId = null, novoId = null, filtroCat = 'todos';
+
+  var form = $('form'), nomeIn = $('nome'), catIn = $('categoria'), comIn = $('comentario');
+  var erro = $('erro'), salvarBtn = $('salvar'), cancelarBtn = $('cancelar'), formTitulo = $('formTitulo');
+  var notaTxt = $('notaTxt'), lista = $('lista'), vazio = $('vazio'), busca = $('busca'), ordem = $('ordem');
+
+  var suave = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function salvar() {
+    try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {}
+  }
+
+  function carregar() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw === null) { items = EXEMPLOS.slice(); salvar(); return; }
+      var lido = JSON.parse(raw);
+      items = Array.isArray(lido) ? lido : [];
+    } catch (e) {
+      items = EXEMPLOS.slice();
+    }
+  }
+
+  function notaDoForm() {
+    var r = form.querySelector('input[name="nota"]:checked');
+    return r ? Number(r.value) : 0;
+  }
+
+  function marcarNota(n) {
+    form.querySelectorAll('.star-opt').forEach(function (l) {
+      var v = Number(l.querySelector('input').value);
+      l.classList.toggle('on', v <= n);
+    });
+    notaTxt.textContent = n ? n + ' de 5 · ' + FRASES[n] : 'Toque numa estrela para dar a nota.';
+  }
+
+  function estrelas(n) {
+    return '<span aria-hidden="true"><span class="s-on">' + '★'.repeat(n) +
+      '</span><span class="s-off">' + '★'.repeat(5 - n) + '</span></span>';
+  }
+
+  function quando(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? '' : d.toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function stats() {
+    $('sTotal').textContent = items.length;
+    if (!items.length) {
+      $('sMedia').textContent = '—';
+      $('sTop').textContent = '—';
+      $('sTop').title = '';
+      return;
+    }
+    var soma = items.reduce(function (a, it) { return a + it.nota; }, 0);
+    $('sMedia').textContent = (soma / items.length).toFixed(1).replace('.', ',');
+    var melhor = items.slice().sort(function (a, b) {
+      return b.nota - a.nota || String(b.criado).localeCompare(String(a.criado));
+    })[0];
+    $('sTop').textContent = melhor.nome;
+    $('sTop').title = melhor.nome;
+  }
+
+  function visiveis() {
+    var q = busca.value.trim().toLowerCase();
+    var r = items.filter(function (it) {
+      if (filtroCat !== 'todos' && it.categoria !== filtroCat) return false;
+      if (!q) return true;
+      return it.nome.toLowerCase().indexOf(q) !== -1 ||
+        String(it.comentario || '').toLowerCase().indexOf(q) !== -1;
+    });
+    var o = ordem.value;
+    r.sort(function (a, b) {
+      var datas = String(b.criado).localeCompare(String(a.criado));
+      if (o === 'recente') return datas;
+      if (o === 'pior') return a.nota - b.nota || -datas;
+      return b.nota - a.nota || datas;
+    });
+    return r;
+  }
+
+  function render() {
+    stats();
+    var lst = visiveis();
+    lista.innerHTML = lst.map(function (it) {
+      var id = esc(it.id);
+      var acoes = confirmId === it.id
+        ? '<button type="button" class="btn sm danger-solid" data-act="confirmar" data-id="' + id + '">Confirmar exclusão</button>' +
+          '<button type="button" class="btn sm ghost" data-act="cancelar-exclusao">Cancelar</button>'
+        : '<button type="button" class="btn sm ghost" data-act="editar" data-id="' + id + '">Editar</button>' +
+          '<button type="button" class="btn sm ghost danger" data-act="excluir" data-id="' + id + '">Excluir</button>';
+      return '<li class="item' + (it.id === novoId ? ' novo' : '') + '">' +
+        '<div class="item-top">' +
+          '<div class="item-main">' +
+            '<h3>' + esc(it.nome) + '</h3>' +
+            '<div class="meta"><span>' + esc(CATS[it.categoria] || 'Outro') + '</span><span>' + esc(quando(it.criado)) + '</span>' +
+            (it.exemplo ? '<span class="tag">exemplo</span>' : '') + '</div>' +
+          '</div>' +
+          '<div class="score">' + Number(it.nota) + '<small>/5</small></div>' +
+        '</div>' +
+        '<div class="stars-show" role="img" aria-label="' + Number(it.nota) + ' de 5 estrelas">' + estrelas(Number(it.nota)) + '</div>' +
+        (it.comentario ? '<p class="comment">' + esc(it.comentario) + '</p>' : '') +
+        '<div class="item-actions">' + acoes + '</div>' +
+      '</li>';
+    }).join('');
+
+    vazio.hidden = lst.length > 0;
+    vazio.textContent = items.length
+      ? 'Nada encontrado com esse filtro.'
+      : 'Nenhum lanche avaliado ainda. Preencha o formulário acima para dar a primeira nota.';
+  }
+
+  function sairEdicao() {
+    editId = null;
+    form.reset();
+    marcarNota(0);
+    formTitulo.textContent = 'Nova avaliação';
+    salvarBtn.textContent = 'Salvar avaliação';
+    cancelarBtn.hidden = true;
+    erro.textContent = '';
+  }
+
+  function comecarEdicao(id) {
+    var it = items.find(function (x) { return x.id === id; });
+    if (!it) return;
+    editId = id;
+    confirmId = null;
+    nomeIn.value = it.nome;
+    catIn.value = it.categoria;
+    comIn.value = it.comentario || '';
+    var r = form.querySelector('input[name="nota"][value="' + Number(it.nota) + '"]');
+    if (r) r.checked = true;
+    marcarNota(Number(it.nota));
+    formTitulo.textContent = 'Editar avaliação';
+    salvarBtn.textContent = 'Atualizar avaliação';
+    cancelarBtn.hidden = false;
+    erro.textContent = '';
+    render();
+    form.scrollIntoView({ block: 'start', behavior: suave ? 'smooth' : 'auto' });
+    nomeIn.focus({ preventScroll: true });
+  }
+
+  form.addEventListener('change', function (e) {
+    if (e.target.name === 'nota') marcarNota(notaDoForm());
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nome = nomeIn.value.trim();
+    var nota = notaDoForm();
+    if (!nome) {
+      erro.textContent = 'Escreva o nome do lanche.';
+      nomeIn.focus();
+      return;
+    }
+    if (!nota) {
+      erro.textContent = 'Escolha uma nota de 1 a 5 estrelas.';
+      return;
+    }
+    var dados = { nome: nome, categoria: catIn.value, nota: nota, comentario: comIn.value.trim() };
+
+    if (editId) {
+      items = items.map(function (it) {
+        return it.id === editId ? Object.assign({}, it, dados, { exemplo: false }) : it;
+      });
+      novoId = null;
+    } else {
+      var novo = Object.assign({
+        id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        criado: new Date().toISOString(),
+        exemplo: false
+      }, dados);
+      items.unshift(novo);
+      novoId = novo.id;
+    }
+
+    salvar();
+    sairEdicao();
+    render();
+    if (novoId) {
+      var el = lista.querySelector('.novo');
+      if (el) el.scrollIntoView({ block: 'nearest', behavior: suave ? 'smooth' : 'auto' });
+    }
+  });
+
+  cancelarBtn.addEventListener('click', sairEdicao);
+
+  lista.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+    var id = b.getAttribute('data-id');
+    if (act === 'editar') {
+      comecarEdicao(id);
+    } else if (act === 'excluir') {
+      confirmId = id;
+      render();
+    } else if (act === 'cancelar-exclusao') {
+      confirmId = null;
+      render();
+    } else if (act === 'confirmar') {
+      items = items.filter(function (it) { return it.id !== id; });
+      if (editId === id) sairEdicao();
+      if (novoId === id) novoId = null;
+      confirmId = null;
+      salvar();
+      render();
+    }
+  });
+
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-cat]');
+    if (!b) return;
+    filtroCat = b.getAttribute('data-cat');
+    document.querySelectorAll('.chip').forEach(function (c) {
+      c.setAttribute('aria-pressed', String(c === b));
+    });
+    render();
+  });
+
+  busca.addEventListener('input', render);
+  ordem.addEventListener('change', render);
+
+  carregar();
+  marcarNota(0);
+  render();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
