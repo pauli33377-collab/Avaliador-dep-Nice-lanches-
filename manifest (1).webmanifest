@@ -1,0 +1,39 @@
+{
+  "name": "Avaliador de Lanches",
+  "short_name": "Lanches",
+  "description": "Dê notas de 1 a 5 estrelas aos seus lanches, com comentários, busca, filtros e média geral.",
+  "lang": "pt-BR",
+  "id": "https://pauli33377-collab.github.io/Avaliador-dep-Nice-lanches-/",
+  "start_url": "https://pauli33377-collab.github.io/Avaliador-dep-Nice-lanches-/index.html",
+  "scope": "https://pauli33377-collab.github.io/Avaliador-dep-Nice-lanches-/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6f1",
+  "theme_color": "#1d6a4e",
+  "icons": [
+    {
+      "src": "https://pauli33377-collab.github.io/Avaliador-dep-Nice-lanches-/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://pauli33377-collab.github.io/Avaliador-dep-Nice-lanches-/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "https://pauli33377-collab.github.io/Avaliador-dep-Nice-lanches-/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://pauli33377-collab.github.io/Avaliador-dep-Nice-lanches-/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
